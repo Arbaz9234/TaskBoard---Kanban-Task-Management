@@ -33,7 +33,7 @@ create table if not exists columns (
     board_id integer not null references boards(id) on delete cascade,
     name text not null,
     position integer not null,
-    UNIQUE (board_id, id)
+    UNIQUE (board_id, id),
     created_at text not null default current_timestamp
 );
 
@@ -43,13 +43,13 @@ create table if not exists tasks (
     column_id integer not null ,
     title text not null,
     description text not null DEFAULT '',
-    priority text not null CHECK (priority IN ('Low', 'Medium', 'High')),
+    priority text not null DEFAULT 'Medium' CHECK (priority IN ('Low', 'Medium', 'High')),
     due_date text,
     assignee_id integer references users(id) on delete set null,
     createdby_id integer not null references users(id) on delete cascade,
     position integer not null,
     created_at text not null default current_timestamp,
-    updated_at text not null default current_timestamp
+    updated_at text not null default current_timestamp,
 
     FOREIGN KEY (BOARD_ID, COLUMN_ID)
     REFERENCES COLUMNS(BOARD_ID, ID)
@@ -66,8 +66,8 @@ create table if not exists comments (
 
 create table if not exists activity_log (
     id integer primary key autoincrement,
-    task_id integer references tasks(id) on delete cascade,
-    user_id integer not null references users(id) on delete set null,
+    task_id integer not null references tasks(id) on delete cascade,
+    user_id integer references users(id) on delete set null,
     action text not null,
     created_at text not null default current_timestamp
 );
