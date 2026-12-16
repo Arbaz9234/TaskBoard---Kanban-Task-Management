@@ -2,31 +2,46 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline/promises";
-import db from "./db.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+const dataDir = path.join(__dirname, "data");
+const databaseFile = path.join(dataDir, "taskboard.db");
+
+const dataDirExisted = fs.existsSync(dataDir);
+const databaseExisted = fs.existsSync(databaseFile);
+
 async function main() {
-  const rl = createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
+  let db;
+  let rl;
 
   try {
-    console.log("\n WARNING: DATABASE RESET");
-    console.log("This operation will permanently delete all existing data.");
-    console.log(
-      "All users, boards, tasks, comments, and activity logs will be removed.\n",
-    );
+    if (databaseExisted) {
+      rl = createInterface({
+        input: process.stdin,
+        output: process.stdout,
+      });
 
-    const answer = await rl.question(
-      'Are you sure you want to continue? Type "yes" to confirm: ',
-    );
+      console.log("\n WARNING: DATABASE RESET");
+      console.log("This operation will permanently delete all existing data.");
+      console.log(
+        "All users, boards, tasks, comments, and activity logs will be removed.\n",
+      );
 
-    if (!["y", "yes"].includes(answer.trim().toLowerCase())) {
-      console.log("\nDatabase reset cancelled. No data was changed.");
-      return;
+      const answer = await rl.question(
+        'Are you sure you want to continue? Type "yes" to confirm: ',
+      );
+
+      if (!["y", "yes"].includes(answer.trim().toLowerCase())) {
+        console.log("\nDatabase reset cancelled. No data was changed.");
+        return;
+      }
+    } else {
+      console.log("\nNo existing database found. Creating a new database...");
     }
+
+    const databaseModule = await import("./db.js");
+    db = databaseModule.default;
 
     const seedSQL = fs.readFileSync(path.join(__dirname, "seed.sql"), "utf8");
 
@@ -41,24 +56,45 @@ async function main() {
         DELETE FROM users;
       `);
 
-      // Reset AUTOINCREMENT counters
       db.exec("DELETE FROM sqlite_sequence;");
 
-      // Insert fresh seed data
       db.exec(seedSQL);
     });
 
     resetDatabase();
 
     console.log("\nDatabase successfully reset and seeded.");
-    console.log("User: arbaz@example.com / password456");
+    console.log("User: arbaz@example.com / ArbazTahir1234");
+  } catch (error) {
+    console.error("\nDatabase operation failed:", error.message);
+
+    if (db?.open) {
+      db.close();
+    }
+
+    if (!dataDirExisted) {
+      try {
+        fs.rmSync(dataDir, { recursive: true, force: true });
+        console.log(
+          "\nFresh database setup failed. Newly created data folder removed.",
+        );
+      } catch (cleanupError) {
+        console.error("Could not remove data folder:", cleanupError.message);
+      }
+    } else {
+      console.log(
+        "\nExisting data folder preserved. No folder cleanup performed.",
+      );
+    }
+
+    process.exitCode = 1;
   } finally {
-    rl.close();
-    db.close();
+    rl?.close();
+
+    if (db?.open) {
+      db.close();
+    }
   }
 }
 
-main().catch((error) => {
-  console.error("Database reset failed:", error.message);
-  process.exitCode = 1;
-});
+main();

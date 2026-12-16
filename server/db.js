@@ -5,11 +5,19 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.join(__dirname, "data");
+
 fs.mkdirSync(dataDir, { recursive: true });
 
 const db = new Database(path.join(dataDir, "taskboard.db"));
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
-db.exec(fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"));
+
+try {
+  db.pragma("journal_mode = WAL");
+  db.pragma("foreign_keys = ON");
+
+  db.exec(fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"));
+} catch (error) {
+  db.close();
+  throw error;
+}
 
 export default db;
