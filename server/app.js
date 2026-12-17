@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/authRoutes.js";
+import boardRoutes from "./routes/boardRoutes.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -22,6 +23,7 @@ app.get("/api/health", (req, res) => {
 
 //Auth routes
 app.use("/api/auth", authRoutes);
+app.use("/api/boards", boardRoutes);
 
 //404 handler
 app.use((req, res) => {
