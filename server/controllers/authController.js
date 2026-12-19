@@ -12,7 +12,7 @@ export function register(req, res) {
   const name = trimmedVal(req.body?.name);
   const email = trimmedVal(req.body?.email).toLocaleLowerCase();
   const password =
-    typeof req.body?.password === "string" ? req.body.password : " ";
+    typeof req.body?.password === "string" ? req.body.password : "";
 
   if (name.length < 2) {
     return res.status(400).json({
@@ -103,7 +103,6 @@ export function register(req, res) {
 }
 
 //Login
-
 export function login(req, res) {
   const email = trimmedVal(req.body?.email).toLocaleLowerCase();
   const password =
@@ -155,4 +154,66 @@ export function getRecentUsers(req, res) {
     .all();
 
   return res.json({ users });
+}
+
+// Soft-delete the currently authenticated user's account
+export function deleteAccount(req, res) {
+  try {
+    const userId = req.user.id;
+
+    const result = db.transaction(() => {
+      // Prevent deletion if the user owns any boards
+      const ownedBoards = db
+        .prepare(
+          `
+          SELECT id, name
+          FROM boards
+          WHERE owner_id = ?
+        `,
+        )
+        .all(userId);
+
+      if (ownedBoards.length > 0) {
+        return "owns_boards";
+      }
+
+      // Remove the user from task assignments
+      db.prepare(
+        `
+        UPDATE tasks
+        SET assignee_id = NULL
+        WHERE assignee_id = ?
+      `,
+      ).run(userId);
+
+      // Soft-delete the account
+      db.prepare(
+        `
+        UPDATE users
+        SET is_deleted = 1,
+            deleted_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND is_deleted = 0
+      `,
+      ).run(userId);
+
+      return "deleted";
+    })();
+
+    if (result === "owns_boards") {
+      return res.status(409).json({
+        message:
+          "You must transfer ownership or delete your boards before deleting your account.",
+      });
+    }
+
+    return res.json({
+      message: "Account deleted successfully.",
+    });
+  } catch (error) {
+    console.error("Account deletion failed:", error);
+
+    return res.status(500).json({
+      message: "Account deletion failed.",
+    });
+  }
 }

@@ -5,6 +5,7 @@ import {
   login,
   getCurrentUser,
   getRecentUsers,
+  deleteAccount,
 } from "../controllers/authController.js";
 
 import { authenticate } from "../middleware/auth.js";
@@ -17,7 +18,7 @@ router.post("/login", login);
 
 //Protected routes
 router.get("/me", authenticate, getCurrentUser);
-
+router.delete("/me", authenticate, deleteAccount);
 //Public route
 router.get("/recent-users", getRecentUsers);
 
