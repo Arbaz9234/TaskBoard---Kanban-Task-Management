@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/authRoutes.js";
 import boardRoutes from "./routes/boardRoutes.js";
+import columnRoutes from "./routes/columnRoutes.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -24,7 +25,7 @@ app.get("/api/health", (req, res) => {
 //Auth routes
 app.use("/api/auth", authRoutes);
 app.use("/api/boards", boardRoutes);
-
+app.use("/api/columns", columnRoutes);
 //404 handler
 app.use((req, res) => {
   res.status(404).json({

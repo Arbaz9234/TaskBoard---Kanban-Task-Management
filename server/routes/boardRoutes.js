@@ -14,6 +14,7 @@ import {
   requireBoardAccess,
   requireBoardOwner,
 } from "../middleware/boardAccess.js";
+import { createColumn } from "../controllers/columnController.js";
 
 const router = Router();
 
@@ -30,4 +31,6 @@ router.delete(
   requireBoardOwner,
   removeBoardMember,
 );
+// Columns
+router.post("/:id/columns", authenticate, requireBoardAccess, createColumn);
 export default router;
