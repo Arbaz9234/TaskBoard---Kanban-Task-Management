@@ -12,6 +12,7 @@ import {
 } from "./lib/api";
 
 import DashboardView from "./components/DashboardView";
+import BoardView from "./components/BoardView";
 
 const THEME_KEY = "taskboard_theme";
 
@@ -215,21 +216,12 @@ export default function App() {
       />
 
       {route.view === "board" && route.boardId ? (
-        <main className="mx-auto max-w-3xl px-4 py-12">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <h1 className="text-xl font-bold">Board ID: {route.boardId}</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              BoardView will be built .
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate("/")}
-              className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              Back to Dashboard
-            </button>
-          </div>
-        </main>
+        <BoardView
+          key={route.boardId}
+          boardId={route.boardId}
+          currentUser={user}
+          onBackToDashboard={() => navigate("/")}
+        />
       ) : (
         <DashboardView onOpenBoard={(id) => navigate(`/boards/${id}`)} />
       )}
