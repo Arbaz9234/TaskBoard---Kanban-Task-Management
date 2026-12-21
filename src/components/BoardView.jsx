@@ -45,7 +45,10 @@ export default function BoardView({ boardId, currentUser, onBackToDashboard }) {
   const [deleteColumnTarget, setDeleteColumnTarget] = useState(null);
   const [deletingColumn, setDeletingColumn] = useState(false);
   const [deleteColumnError, setDeleteColumnError] = useState("");
-
+  // HTML5 Drag & Drop state
+  const [dragState, setDragState] = useState(null);
+  const [dropTarget, setDropTarget] = useState(null);
+  const [columnDropTargetId, setColumnDropTargetId] = useState(null);
   const isFiltered = Boolean(
     searchQuery.trim() || priorityFilter || assigneeFilter,
   );
@@ -183,6 +186,179 @@ export default function BoardView({ boardId, currentUser, onBackToDashboard }) {
       setDeleteColumnError(err.message || "Could not delete column.");
     } finally {
       setDeletingColumn(false);
+    }
+  }
+
+  async function commitTaskMove(
+    taskId,
+    fromColumnId,
+    targetColumnId,
+    insertIndex,
+  ) {
+    const previousColumns = columns;
+
+    // Optimistic state update
+    setColumns((prev) => {
+      let movedTask = null;
+      const stripped = prev.map((col) => {
+        if (col.id !== fromColumnId) return col;
+        const found = col.tasks.find((t) => t.id === taskId);
+        if (found) movedTask = { ...found, columnId: targetColumnId };
+        return { ...col, tasks: col.tasks.filter((t) => t.id !== taskId) };
+      });
+      if (!movedTask) return prev;
+
+      return stripped.map((col) => {
+        if (col.id !== targetColumnId) return col;
+        const nextTasks = [...col.tasks];
+        const safeIdx = Math.max(0, Math.min(insertIndex, nextTasks.length));
+        nextTasks.splice(safeIdx, 0, movedTask);
+        return { ...col, tasks: nextTasks };
+      });
+    });
+
+    setActionError("");
+    try {
+      await api.tasks.move(taskId, targetColumnId, insertIndex);
+      await fetchBoard({ silent: true });
+    } catch (err) {
+      setColumns(previousColumns);
+      setActionError(err.message || "Could not move task.");
+    }
+  }
+
+  // Task drag handlers
+  function handleTaskDragStart(e, task) {
+    e.stopPropagation();
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", String(task.id));
+    setDragState({
+      type: "task",
+      taskId: task.id,
+      fromColumnId: task.columnId,
+    });
+  }
+
+  function clearDragState() {
+    setDragState(null);
+    setDropTarget(null);
+    setColumnDropTargetId(null);
+  }
+
+  function handleTaskDragOverCard(e, targetTask) {
+    if (dragState?.type !== "task") return;
+    if (dragState.taskId === targetTask.id) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = "move";
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const position =
+      e.clientY < rect.top + rect.height / 2 ? "before" : "after";
+
+    setDropTarget((prev) => {
+      if (
+        prev &&
+        prev.columnId === targetTask.columnId &&
+        prev.taskId === targetTask.id &&
+        prev.position === position
+      ) {
+        return prev;
+      }
+      return { columnId: targetTask.columnId, taskId: targetTask.id, position };
+    });
+  }
+
+  function handleTaskDropOnCard(e, targetTask) {
+    if (dragState?.type !== "task") return;
+    if (dragState.taskId === targetTask.id) {
+      clearDragState();
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+
+    const { taskId, fromColumnId } = dragState;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const position =
+      e.clientY < rect.top + rect.height / 2 ? "before" : "after";
+    const targetCol = columns.find((c) => c.id === targetTask.columnId);
+    clearDragState();
+
+    if (!targetCol) return;
+    const originalIdx =
+      fromColumnId === targetCol.id
+        ? targetCol.tasks.findIndex((t) => t.id === taskId)
+        : -1;
+    const filteredTasks = targetCol.tasks.filter((t) => t.id !== taskId);
+    const targetIdx = filteredTasks.findIndex((t) => t.id === targetTask.id);
+    const insertIndex =
+      targetIdx === -1
+        ? filteredTasks.length
+        : position === "before"
+          ? targetIdx
+          : targetIdx + 1;
+
+    if (fromColumnId === targetCol.id && insertIndex === originalIdx) return;
+    commitTaskMove(taskId, fromColumnId, targetCol.id, insertIndex);
+  }
+
+  function handleColumnBodyDragOver(e, columnId) {
+    if (dragState?.type !== "task") return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDropTarget((prev) => {
+      if (prev && prev.columnId === columnId && prev.taskId === null)
+        return prev;
+      return { columnId, taskId: null, position: "end" };
+    });
+  }
+
+  function handleColumnBodyDrop(e, columnId) {
+    if (dragState?.type !== "task") return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const { taskId, fromColumnId } = dragState;
+    const targetCol = columns.find((c) => c.id === columnId);
+    clearDragState();
+
+    if (!targetCol) return;
+    const filteredTasks = targetCol.tasks.filter((t) => t.id !== taskId);
+    const insertIndex = filteredTasks.length;
+
+    if (fromColumnId === columnId) {
+      const originalIdx = targetCol.tasks.findIndex((t) => t.id === taskId);
+      if (originalIdx === insertIndex) return;
+    }
+    commitTaskMove(taskId, fromColumnId, columnId, insertIndex);
+  }
+
+  // Column drag handlers
+  function handleColumnDragStart(e, columnId) {
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", `col:${columnId}`);
+    setDragState({ type: "column", columnId });
+  }
+
+  function handleColumnHeaderDragOver(e, targetColumnId) {
+    if (dragState?.type !== "column" || dragState.columnId === targetColumnId)
+      return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setColumnDropTargetId(targetColumnId);
+  }
+
+  function handleColumnHeaderDrop(e, targetColumnId) {
+    if (dragState?.type !== "column") return;
+    e.preventDefault();
+    const draggedColId = dragState.columnId;
+    clearDragState();
+
+    if (draggedColId === targetColumnId) return;
+    const targetIndex = columns.findIndex((c) => c.id === targetColumnId);
+    if (targetIndex !== -1) {
+      handleMoveColumn(draggedColId, targetIndex);
     }
   }
 
@@ -464,6 +640,16 @@ export default function BoardView({ boardId, currentUser, onBackToDashboard }) {
                 taskNumberMap={taskNumberMap}
                 isOwner={isOwner}
                 isFiltered={isFiltered}
+                dragState={dragState}
+                dropTarget={dropTarget}
+                columnDropHighlight={
+                  dragState?.type === "column" &&
+                  columnDropTargetId === column.id
+                }
+                isDraggingColumn={
+                  dragState?.type === "column" &&
+                  dragState.columnId === column.id
+                }
                 onRenameColumn={handleRenameColumn}
                 onMoveColumn={handleMoveColumn}
                 onDeleteColumn={(col) => {
@@ -472,6 +658,16 @@ export default function BoardView({ boardId, currentUser, onBackToDashboard }) {
                 }}
                 onOpenCreateTask={(colId) => setCreateTaskColumnId(colId)}
                 onOpenTask={(id) => setActiveTaskId(id)}
+                onTaskDragStart={handleTaskDragStart}
+                onTaskDragEnd={clearDragState}
+                onTaskDragOverCard={handleTaskDragOverCard}
+                onTaskDropOnCard={handleTaskDropOnCard}
+                onColumnBodyDragOver={handleColumnBodyDragOver}
+                onColumnBodyDrop={handleColumnBodyDrop}
+                onColumnDragStart={handleColumnDragStart}
+                onColumnDragEnd={clearDragState}
+                onColumnHeaderDragOver={handleColumnHeaderDragOver}
+                onColumnHeaderDrop={handleColumnHeaderDrop}
               />
             );
           })}

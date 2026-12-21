@@ -8,6 +8,7 @@ import ChatIcon from "./icons/ChatIcon.svg?react";
 import LessThanIcon from "./icons/LessThanIcon.svg?react";
 import GreaterThanIcon from "./icons/GreaterThanIcon.svg?react";
 import DeleteIcon from "./icons/DeleteIcon.svg?react";
+import DragIcon from "./icons/DragIcon.svg?react";
 export const assets = {
   TaskBoardIcon,
   EyeIcon,
@@ -19,4 +20,5 @@ export const assets = {
   LessThanIcon,
   GreaterThanIcon,
   DeleteIcon,
+  DragIcon,
 };

@@ -9,17 +9,35 @@ export default function Column({
   taskNumberMap,
   isOwner,
   isFiltered,
+  dragState,
+  dropTarget,
+  columnDropHighlight,
+  isDraggingColumn,
   onRenameColumn,
   onMoveColumn,
   onDeleteColumn,
   onOpenCreateTask,
   onOpenTask,
+  onTaskDragStart,
+  onTaskDragEnd,
+  onTaskDragOverCard,
+  onTaskDropOnCard,
+  onColumnBodyDragOver,
+  onColumnBodyDrop,
+  onColumnDragStart,
+  onColumnDragEnd,
+  onColumnHeaderDragOver,
+  onColumnHeaderDrop,
 }) {
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(column.name);
   const [savingName, setSavingName] = useState(false);
 
   const isLastColumn = columnIndex === totalColumns - 1;
+  const isColumnEndDrop =
+    dragState?.type === "task" &&
+    dropTarget?.columnId === column.id &&
+    dropTarget?.taskId === null;
 
   async function handleSaveRename(e) {
     e.preventDefault();
@@ -39,8 +57,20 @@ export default function Column({
   }
 
   return (
-    <section className="animate-fade-up flex max-h-full w-80 shrink-0 flex-col rounded-2xl border border-slate-200/90 bg-slate-100/90 transition-all duration-200 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900/70 dark:hover:border-slate-700">
-      {/* Column Header */}
+    <section
+      onDragOver={(e) => onColumnHeaderDragOver(e, column.id)}
+      onDrop={(e) => onColumnHeaderDrop(e, column.id)}
+      className={`animate-fade-up flex max-h-full w-80 shrink-0 flex-col rounded-2xl border bg-slate-100/90 transition-all duration-200 dark:bg-slate-900/70 ${
+        isDraggingColumn
+          ? "scale-[0.97] opacity-40 shadow-none"
+          : columnDropHighlight
+            ? "scale-[1.01] border-indigo-500 shadow-lg shadow-indigo-500/15 ring-2 ring-indigo-500/30"
+            : isColumnEndDrop
+              ? "border-indigo-400 bg-indigo-50/50 shadow-md shadow-indigo-500/10 dark:border-indigo-500/70 dark:bg-indigo-950/25"
+              : "border-slate-200/90 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700"
+      }`}
+    >
+      {/* Column Header (draggable when not renaming) */}
       <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 px-3.5 py-3 dark:border-slate-800">
         {editingName ? (
           <form
@@ -65,6 +95,19 @@ export default function Column({
           </form>
         ) : (
           <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span
+              draggable={!editingName}
+              onDragStart={(e) => {
+                e.stopPropagation();
+                onColumnDragStart(e, column.id);
+              }}
+              onDragEnd={onColumnDragEnd}
+              title="Drag column to reorder"
+              className="cursor-grab text-slate-400 hover:text-slate-600 active:cursor-grabbing dark:text-slate-500 dark:hover:text-slate-300"
+            >
+              <assets.DragIcon className="h-4 w-4" />
+            </span>
+
             <button
               type="button"
               title="Click to rename column"
@@ -120,22 +163,45 @@ export default function Column({
         )}
       </div>
 
-      {/* Tasks List */}
-      <div className="board-scroll flex min-h-24 flex-1 flex-col gap-2.5 overflow-y-auto p-3">
+      {/* Tasks List & Drop Zone */}
+      <div
+        onDragOver={(e) => onColumnBodyDragOver(e, column.id)}
+        onDrop={(e) => onColumnBodyDrop(e, column.id)}
+        className="board-scroll flex min-h-24 flex-1 flex-col gap-2.5 overflow-y-auto p-3"
+      >
         {visibleTasks.length === 0 ? (
           <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-300/90 px-4 py-8 text-center text-xs font-medium text-slate-400 dark:border-slate-700/80 dark:text-slate-500">
-            {isFiltered ? "No matching tasks" : "No tasks yet — add one below"}
+            {isFiltered
+              ? "No matching tasks"
+              : "No tasks yet — drop a card or add one below"}
           </div>
         ) : (
-          visibleTasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              taskNumber={taskNumberMap?.get(task.id)}
-              isLastColumn={isLastColumn}
-              onOpenTask={onOpenTask}
-            />
-          ))
+          visibleTasks.map((task) => {
+            const indicator =
+              dragState?.type === "task" &&
+              dropTarget?.columnId === column.id &&
+              dropTarget?.taskId === task.id
+                ? dropTarget.position
+                : null;
+
+            return (
+              <TaskCard
+                key={task.id}
+                task={task}
+                taskNumber={taskNumberMap?.get(task.id)}
+                isLastColumn={isLastColumn}
+                isDragging={
+                  dragState?.type === "task" && dragState?.taskId === task.id
+                }
+                dropIndicator={indicator}
+                onOpenTask={onOpenTask}
+                onDragStart={onTaskDragStart}
+                onDragEnd={onTaskDragEnd}
+                onDragOverCard={onTaskDragOverCard}
+                onDropOnCard={onTaskDropOnCard}
+              />
+            );
+          })
         )}
       </div>
 
