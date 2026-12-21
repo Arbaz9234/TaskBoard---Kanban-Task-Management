@@ -93,8 +93,15 @@ export default function MembersModal({
         </div>
 
         {error && (
-          <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
-            {error}
+          <div className="mt-4 flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setError("")}
+              className="ml-4 shrink-0 font-medium underline"
+            >
+              Dismiss
+            </button>
           </div>
         )}
 
