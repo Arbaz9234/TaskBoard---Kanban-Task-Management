@@ -60,7 +60,7 @@ export default function Column({
     <section
       onDragOver={(e) => onColumnHeaderDragOver(e, column.id)}
       onDrop={(e) => onColumnHeaderDrop(e, column.id)}
-      className={`animate-fade-up flex max-h-full w-80 shrink-0 flex-col rounded-2xl border bg-slate-100/90 transition-all duration-200 dark:bg-slate-900/70 ${
+      className={`animate-fade-up flex max-h-full w-[min(17rem,calc(100vw-2rem))] shrink-0 flex-col rounded-2xl border bg-slate-100/90 transition-all duration-200 sm:w-80 dark:bg-slate-900/70 ${
         isDraggingColumn
           ? "scale-[0.97] opacity-40 shadow-none"
           : columnDropHighlight
@@ -71,7 +71,7 @@ export default function Column({
       }`}
     >
       {/* Column Header (draggable when not renaming) */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 px-3.5 py-3 dark:border-slate-800">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 px-2.5 py-2.5 sm:px-3.5 sm:py-3 dark:border-slate-800">
         {editingName ? (
           <form
             onSubmit={handleSaveRename}
@@ -167,7 +167,7 @@ export default function Column({
       <div
         onDragOver={(e) => onColumnBodyDragOver(e, column.id)}
         onDrop={(e) => onColumnBodyDrop(e, column.id)}
-        className="board-scroll flex min-h-24 flex-1 flex-col gap-2.5 overflow-y-auto p-3"
+        className="board-scroll flex min-h-24 flex-1 flex-col gap-2 sm:gap-2.5 overflow-y-auto p-2 sm:p-3"
       >
         {visibleTasks.length === 0 ? (
           <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-300/90 px-4 py-8 text-center text-xs font-medium text-slate-400 dark:border-slate-700/80 dark:text-slate-500">
@@ -206,7 +206,7 @@ export default function Column({
       </div>
 
       {/* Add Task Button Footer */}
-      <div className="border-t border-slate-200/70 p-2.5 dark:border-slate-800">
+      <div className="border-t border-slate-200/70 p-2 sm:p-2.5 dark:border-slate-800">
         <button
           type="button"
           onClick={() => onOpenCreateTask(column.id)}

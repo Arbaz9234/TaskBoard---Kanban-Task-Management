@@ -622,7 +622,7 @@ export default function BoardView({ boardId, currentUser, onBackToDashboard }) {
       )}
 
       {/* Horizontal Columns Canvas */}
-      <div className="board-scroll flex-1 overflow-x-auto overflow-y-hidden p-4 sm:p-6">
+      <div className="board-scroll min-w-0 flex-1 overflow-x-auto overflow-y-hidden p-2 sm:p-6">
         <div className="flex h-full items-start gap-4">
           {columns.map((column, index) => {
             const visibleTasks =
@@ -673,7 +673,7 @@ export default function BoardView({ boardId, currentUser, onBackToDashboard }) {
           })}
 
           {/* Add Column Control */}
-          <div className="w-72 shrink-0">
+          <div className="w-[min(17rem,calc(100vw-2rem))] shrink-0 sm:w-72">
             {addingColumn ? (
               <form
                 onSubmit={handleAddColumn}

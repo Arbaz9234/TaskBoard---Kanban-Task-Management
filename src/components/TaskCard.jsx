@@ -29,7 +29,7 @@ export default function TaskCard({
         onDragOver={(e) => onDragOverCard(e, task)}
         onDrop={(e) => onDropOnCard(e, task)}
         onClick={() => onOpenTask(task.id)}
-        className={`group animate-fade-up cursor-pointer rounded-xl border p-3.5 shadow-xs transition-all duration-200 select-none active:scale-[0.99] ${
+        className={`group animate-fade-up cursor-pointer rounded-xl border p-2.5 sm:p-3.5 shadow-xs transition-all duration-200 select-none active:scale-[0.99] ${
           isDragging
             ? "scale-[0.97] border-indigo-400 opacity-40 shadow-none dark:border-indigo-500"
             : overdue
@@ -61,17 +61,17 @@ export default function TaskCard({
           )}
         </div>
 
-        <h4 className="text-sm font-semibold leading-snug text-slate-900 transition-colors duration-150 group-hover:text-indigo-600 dark:text-slate-100 dark:group-hover:text-indigo-400">
+        <h4 className="text-[13px] sm:text-sm font-semibold leading-snug text-slate-900 transition-colors duration-150 group-hover:text-indigo-600 dark:text-slate-100 dark:group-hover:text-indigo-400">
           {task.title}
         </h4>
 
         {task.description && (
-          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          <p className="mt-1 line-clamp-2 text-[11px] sm:text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             {task.description}
           </p>
         )}
 
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-2 sm:mt-3 flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
             {task.dueDate && (
               <span

@@ -34,13 +34,14 @@ export default function TaskModal({
 
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-
+  const [selectedColumnId, setSelectedColumnId] = useState("");
   const loadTask = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
       const data = await api.tasks.get(taskId);
       setTask(data.task);
+      setSelectedColumnId(String(data.task.columnId));
       setComments(data.comments || []);
       setActivity(data.activity || []);
       setTitle(data.task.title);
@@ -62,6 +63,7 @@ export default function TaskModal({
       .then((data) => {
         if (cancelled) return;
         setTask(data.task);
+        setSelectedColumnId(String(data.task.columnId));
         setComments(data.comments || []);
         setActivity(data.activity || []);
         setTitle(data.task.title);
@@ -93,6 +95,7 @@ export default function TaskModal({
 
   async function handleSaveDetails(e) {
     e.preventDefault();
+
     if (!title.trim()) {
       setError("Task title cannot be empty.");
       return;
@@ -101,36 +104,48 @@ export default function TaskModal({
     setSaving(true);
     setError("");
     setSaveNotice("");
+
     try {
-      const res = await api.tasks.update(taskId, {
+      // First, save the task's editable details.
+      await api.tasks.update(taskId, {
         title: title.trim(),
         description: description.trim(),
         priority,
         dueDate: dueDate || null,
         assigneeId: assigneeId ? Number(assigneeId) : null,
       });
-      setTask(res.task);
-      setSaveNotice("Changes saved");
-      setTimeout(() => setSaveNotice(""), 2000);
-      await loadTask();
+
+      // Move the task only if the selected column has changed.
+      const targetColumnId = Number(selectedColumnId);
+
+      if (targetColumnId !== task.columnId) {
+        const targetColumn = columns.find(
+          (column) => column.id === targetColumnId,
+        );
+
+        if (!targetColumn) {
+          throw new Error("Selected column could not be found.");
+        }
+
+        await api.tasks.move(taskId, targetColumnId, targetColumn.tasks.length);
+      }
+
+      // Refresh board data and close after successful saving.
       onTaskUpdated();
+      onClose();
     } catch (err) {
-      setError(err.message || "Unable to update task.");
+      setError(err.message || "Unable to save task changes.");
+
+      // Refresh persisted task details if an earlier request succeeded.
+      try {
+        await loadTask();
+      } catch {
+        // Keep the original save error visible.
+      }
+
+      onTaskUpdated();
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function handleMoveColumn(nextColumnId) {
-    if (!task || nextColumnId === task.columnId) return;
-    const targetCol = columns.find((c) => c.id === nextColumnId);
-    const nextPosition = targetCol ? targetCol.tasks.length : 0;
-    try {
-      await api.tasks.move(task.id, nextColumnId, nextPosition);
-      await loadTask();
-      onTaskUpdated();
-    } catch (err) {
-      setError(err.message || "Failed to move task.");
     }
   }
 
@@ -187,7 +202,7 @@ export default function TaskModal({
   return (
     <div
       className="animate-backdrop-in fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:p-6"
-      onClick={onClose}
+      onClick={() => !saving && onClose()}
     >
       <div
         role="dialog"
@@ -216,6 +231,7 @@ export default function TaskModal({
 
           <button
             type="button"
+            disabled={saving}
             onClick={onClose}
             aria-label="Close modal"
             className="rounded-lg p-1.5 text-slate-500 transition-all duration-150 hover:rotate-90 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
@@ -272,10 +288,8 @@ export default function TaskModal({
                         Column
                       </label>
                       <select
-                        value={task.columnId}
-                        onChange={(e) =>
-                          handleMoveColumn(Number(e.target.value))
-                        }
+                        value={selectedColumnId}
+                        onChange={(e) => setSelectedColumnId(e.target.value)}
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                       >
                         {columns.map((col) => (
@@ -349,6 +363,7 @@ export default function TaskModal({
                       )}
                       <button
                         type="button"
+                        disabled={saving || deleting}
                         onClick={() => setConfirmDeleteOpen(true)}
                         className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/50"
                       >
@@ -431,7 +446,7 @@ export default function TaskModal({
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-2">
                                     <span className="text-xs font-bold text-slate-900 dark:text-white">
-                                      {comment.authorName}
+                                      {comment.userName}
                                     </span>
                                     <span className="text-[11px] text-slate-400">
                                       {formatTimestamp(comment.createdAt)}
