@@ -11,6 +11,8 @@ import {
   setUnauthorizedHandler,
 } from "./lib/api";
 
+import DashboardView from "./components/DashboardView";
+
 const THEME_KEY = "taskboard_theme";
 
 // Convert browser URL into application route state.
@@ -212,17 +214,25 @@ export default function App() {
         onNavigateDashboard={() => navigate("/")}
       />
 
-      {/* Temporary placeholder for Phases 7 and 8 */}
-      <main className="mx-auto max-w-3xl px-4 py-12">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <h1 className="text-xl font-bold">Signed in as {user.name}</h1>
-
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Active view: <code>{route.view}</code> — DashboardView and BoardView
-            will replace this in Phases 7 and 8.
-          </p>
-        </div>
-      </main>
+      {route.view === "board" && route.boardId ? (
+        <main className="mx-auto max-w-3xl px-4 py-12">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <h1 className="text-xl font-bold">Board ID: {route.boardId}</h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              BoardView will be built .
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+            >
+              Back to Dashboard
+            </button>
+          </div>
+        </main>
+      ) : (
+        <DashboardView onOpenBoard={(id) => navigate(`/boards/${id}`)} />
+      )}
     </div>
   );
 }
