@@ -4,11 +4,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.join(__dirname, "data");
 
-fs.mkdirSync(dataDir, { recursive: true });
+// Railway volume path in production.
+// Fall back to the existing local database location during development.
+const dbPath =
+  process.env.DATABASE_PATH || path.join(__dirname, "data", "taskboard.db");
 
-const db = new Database(path.join(dataDir, "taskboard.db"));
+// Ensure the database directory exists.
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+
+const db = new Database(dbPath);
 
 try {
   db.pragma("journal_mode = WAL");
