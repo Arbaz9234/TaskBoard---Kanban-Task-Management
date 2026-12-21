@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://taskboard-kanban-task-management-production.up.railway.app/api/$1"
+    }
+  ]
+}
